@@ -1,0 +1,8 @@
+export const empty=()=>({version:1,name:'MeinVerein',members:[],accounts:[],bookings:[]});
+export const cents=value=>{let s=String(value).trim();if(!/^\d+(?:[.,]\d{1,2})?$/.test(s))throw Error('Ungültiger Betrag');let [a,b='']=s.replace(',','.').split('.');let n=Number(a)*100+Number(b.padEnd(2,'0'));if(!Number.isSafeInteger(n)||n>100000000000)throw Error('Betrag zu groß');return n};
+export const signed=b=>b.type==='income'?b.amount:-b.amount;
+export const ordered=bs=>[...bs].sort((a,b)=>a.date.localeCompare(b.date)||a.id.localeCompare(b.id));
+export const balance=(a,bs)=>a.opening+bs.filter(b=>b.account===a.id).reduce((s,b)=>s+signed(b),0);
+const str=(v,max=200)=>typeof v==='string'&&v.trim().length>0&&v.length<=max;
+const idlist=a=>a.every(x=>x&&str(x.id,100))&&new Set(a.map(x=>x.id)).size===a.length;
+export function valid(s){if(!s||s.version!==1||!str(s.name)||!['members','accounts','bookings'].every(k=>Array.isArray(s[k])&&idlist(s[k])))return false;return s.members.every(m=>str(m.name)&&typeof m.email==='string'&&m.email.length<=200&&['active','inactive'].includes(m.status))&&s.accounts.every(a=>str(a.name)&&str(a.number,40)&&Number.isSafeInteger(a.opening)&&Math.abs(a.opening)<=100000000000)&&s.bookings.every(b=>str(b.description)&&typeof b.date==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(b.date)&&!isNaN(Date.parse(b.date))&&new Date(b.date).toISOString().slice(0,10)===b.date&&['income','expense'].includes(b.type)&&Number.isSafeInteger(b.amount)&&b.amount>0&&b.amount<=100000000000&&s.accounts.some(a=>a.id===b.account)&&Array.isArray(b.categories)&&b.categories.every(c=>str(c,100)))}
